@@ -2,6 +2,7 @@
 #include <android/log.h>
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -42,15 +43,14 @@ Java_com_example_llm_LlamaCppBridge_nativeLoadModelFromFd(
         jint n_threads,
         jboolean use_mmap) {
 #if MIDAD_HAS_LLAMA_CPP
-    (void) use_mmap;
-
-    // Map SAF file descriptor via /proc/self/fd/<fd> so llama.cpp can read directly
     char fdPath[64];
     std::snprintf(fdPath, sizeof(fdPath), "/proc/self/fd/%d", fd);
 
     llama_model_params modelParams = llama_model_default_params();
+    modelParams.use_mmap = (use_mmap == JNI_TRUE);
+    modelParams.use_mlock = false;
 
-    llama_model *model = llama_model_load_from_file(fdPath, modelParams);
+    llama_model *model = llama_load_model_from_file(fdPath, modelParams);
     if (!model) {
         LOGE("Failed to load GGUF model from %s", fdPath);
         return 0L;
@@ -62,10 +62,10 @@ Java_com_example_llm_LlamaCppBridge_nativeLoadModelFromFd(
     ctxParams.n_threads = n_threads;
     ctxParams.n_threads_batch = n_threads;
 
-    llama_context *ctx = llama_init_from_model(model, ctxParams);
+    llama_context *ctx = llama_new_context_with_model(model, ctxParams);
     if (!ctx) {
         LOGE("Failed to allocate llama_context (n_ctx=%d)", n_ctx);
-        llama_model_free(model);
+        llama_free_model(model);
         return 0L;
     }
 
@@ -107,29 +107,70 @@ Java_com_example_llm_LlamaCppBridge_nativeGenerateStream(
     jclass cbClass = env->GetObjectClass(callback);
     jmethodID onTokenMethod = env->GetMethodID(cbClass, "onToken", "(Ljava/lang/String;)V");
 
-    const llama_vocab *vocab = llama_model_get_vocab(handle->model);
     std::vector<llama_token> tokens(promptStr.size() + 32);
     int nTokens = llama_tokenize(
-            vocab, promptStr.c_str(), static_cast<int32_t>(promptStr.size()),
-            tokens.data(), static_cast<int32_t>(tokens.size()), true, true);
+            handle->model,
+            promptStr.c_str(),
+            static_cast<int32_t>(promptStr.size()),
+            tokens.data(),
+            static_cast<int32_t>(tokens.size()),
+            true,
+            true);
     if (nTokens < 0) return -2;
     tokens.resize(nTokens);
 
-    llama_memory_clear(llama_get_memory(handle->ctx), true);
-    llama_batch batch = llama_batch_get_one(tokens.data(), nTokens);
-    if (llama_decode(handle->ctx, batch) != 0) return -3;
+    llama_kv_cache_clear(handle->ctx);
 
-    auto *sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler_chain_add(sampler, llama_sampler_init_temp(temperature));
-    llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+    llama_batch batch = llama_batch_init(std::max<int32_t>(nTokens, 1), 0, 1);
+    batch.n_tokens = nTokens;
+    for (int32_t i = 0; i < nTokens; ++i) {
+        batch.token[i] = tokens[i];
+        batch.pos[i] = i;
+        batch.n_seq_id[i] = 1;
+        batch.seq_id[i][0] = 0;
+        batch.logits[i] = (i == nTokens - 1) ? 1 : 0;
+    }
+
+    if (llama_decode(handle->ctx, batch) != 0) {
+        llama_batch_free(batch);
+        return -3;
+    }
+    llama_batch_free(batch);
+
+    int nPos = nTokens;
+    int vocabSize = llama_n_vocab(handle->model);
 
     for (int i = 0; i < max_tokens; ++i) {
         if (handle->cancelRequested.load()) break;
-        llama_token next = llama_sampler_sample(sampler, handle->ctx, -1);
-        if (llama_vocab_is_eog(vocab, next)) break;
+
+        float *logits = llama_get_logits_ith(handle->ctx, -1);
+        if (!logits) break;
+
+        int bestToken = 0;
+        float bestVal = logits[0];
+        if (temperature <= 0.01f) {
+            for (int t = 1; t < vocabSize; ++t) {
+                if (logits[t] > bestVal) {
+                    bestVal = logits[t];
+                    bestToken = t;
+                }
+            }
+        } else {
+            // Simple temperature-scaled greedy/top selection for lightweight 32-bit stability
+            for (int t = 1; t < vocabSize; ++t) {
+                float scaled = logits[t] / temperature;
+                if (scaled > bestVal) {
+                    bestVal = scaled;
+                    bestToken = t;
+                }
+            }
+        }
+
+        llama_token next = static_cast<llama_token>(bestToken);
+        if (llama_token_is_eog(handle->model, next)) break;
 
         char piece[128];
-        int len = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, true);
+        int len = llama_token_to_piece(handle->model, next, piece, sizeof(piece), false);
         if (len > 0) {
             std::string pieceStr(piece, static_cast<size_t>(len));
             jstring jTok = env->NewStringUTF(pieceStr.c_str());
@@ -137,11 +178,19 @@ Java_com_example_llm_LlamaCppBridge_nativeGenerateStream(
             env->DeleteLocalRef(jTok);
         }
 
-        llama_batch nextBatch = llama_batch_get_one(&next, 1);
-        if (llama_decode(handle->ctx, nextBatch) != 0) break;
+        llama_batch nextBatch = llama_batch_init(1, 0, 1);
+        nextBatch.n_tokens = 1;
+        nextBatch.token[0] = next;
+        nextBatch.pos[0] = nPos++;
+        nextBatch.n_seq_id[0] = 1;
+        nextBatch.seq_id[0][0] = 0;
+        nextBatch.logits[0] = 1;
+
+        int dec = llama_decode(handle->ctx, nextBatch);
+        llama_batch_free(nextBatch);
+        if (dec != 0) break;
     }
 
-    llama_sampler_free(sampler);
     return 0;
 #else
     (void) env;
@@ -174,7 +223,7 @@ Java_com_example_llm_LlamaCppBridge_nativeFreeModel(
     if (!handle) return;
 #if MIDAD_HAS_LLAMA_CPP
     if (handle->ctx) llama_free(handle->ctx);
-    if (handle->model) llama_model_free(handle->model);
+    if (handle->model) llama_free_model(handle->model);
 #endif
     delete handle;
 }
