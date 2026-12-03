@@ -35,6 +35,11 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Download llama.cpp
+        run: |
+          rm -rf app/src/main/cpp/llama.cpp
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git app/src/main/cpp/llama.cpp
+
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace --no-daemon
 
