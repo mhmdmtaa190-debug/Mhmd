@@ -12,6 +12,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download llama.cpp
+        run: |
+          rm -rf app/src/main/cpp/llama.cpp
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git app/src/main/cpp/llama.cpp
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -35,10 +40,10 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Download llama.cpp
+      - name: Install Android NDK
         run: |
-          rm -rf app/src/main/cpp/llama.cpp
-          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git app/src/main/cpp/llama.cpp
+          rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "ndk;28.2.13676358"
 
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace --no-daemon
