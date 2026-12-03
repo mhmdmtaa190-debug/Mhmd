@@ -42,13 +42,13 @@ Java_com_example_llm_LlamaCppBridge_nativeLoadModelFromFd(
         jint n_threads,
         jboolean use_mmap) {
 #if MIDAD_HAS_LLAMA_CPP
-    // Map SAF file descriptor via /proc/self/fd/<fd> so llama.cpp can mmap directly
+    (void) use_mmap;
+
+    // Map SAF file descriptor via /proc/self/fd/<fd> so llama.cpp can read directly
     char fdPath[64];
     std::snprintf(fdPath, sizeof(fdPath), "/proc/self/fd/%d", fd);
 
     llama_model_params modelParams = llama_model_default_params();
-    modelParams.use_mmap = (use_mmap == JNI_TRUE);
-    modelParams.use_mlock = false; // Conservative for 2 GB RAM devices
 
     llama_model *model = llama_model_load_from_file(fdPath, modelParams);
     if (!model) {
