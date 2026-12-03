@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <android/log.h>
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -156,7 +157,6 @@ Java_com_example_llm_LlamaCppBridge_nativeGenerateStream(
                 }
             }
         } else {
-            // Simple temperature-scaled greedy/top selection for lightweight 32-bit stability
             for (int t = 1; t < vocabSize; ++t) {
                 float scaled = logits[t] / temperature;
                 if (scaled > bestVal) {
@@ -170,7 +170,13 @@ Java_com_example_llm_LlamaCppBridge_nativeGenerateStream(
         if (llama_token_is_eog(handle->model, next)) break;
 
         char piece[128];
-        int len = llama_token_to_piece(handle->model, next, piece, sizeof(piece), false);
+        int len = llama_token_to_piece(
+                handle->model,
+                next,
+                piece,
+                sizeof(piece),
+                0,
+                false);
         if (len > 0) {
             std::string pieceStr(piece, static_cast<size_t>(len));
             jstring jTok = env->NewStringUTF(pieceStr.c_str());
