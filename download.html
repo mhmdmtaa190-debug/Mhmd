@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحميل تطبيق مِداد (APK)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --glass: rgba(18, 28, 51, 0.78);
+      --border: rgba(148, 163, 184, 0.22);
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.16), transparent 40%),
+        radial-gradient(circle at 15% 85%, rgba(129, 140, 248, 0.14), transparent 45%),
+        var(--bg);
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      padding: 28px 24px;
+      border-radius: 22px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.65;
+      margin-bottom: 22px;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: var(--cyan);
+      margin-bottom: 20px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #070b14;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.98); }
+    .note {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>مِداد</h1>
+    <p>مساعد دردشة عربي ذكي يشغّل نماذج GGUF محلياً مع البحث على الإنترنت وذاكرة الحوار المتماسكة.</p>
+    <div class="meta">الإصدار 1.0 • Android (armeabi-v7a / arm64-v8a)</div>
+    <a class="btn" href="app-debug.apk" download="Midad-v1.0.apk">تحميل التطبيق (APK)</a>
+    <div class="note">ضع ملف <code>app-debug.apk</code> المُصدّر من إعدادات المنصة بجانب هذه الصفحة ليعمل رابط التحميل مباشرة.</div>
+  </main>
+</body>
+</html>

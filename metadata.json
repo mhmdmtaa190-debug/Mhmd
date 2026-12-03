@@ -1,0 +1,6 @@
+{
+  "name": "مِداد",
+  "description": "مساعد دردشة عربي ذكي يشغل نماذج GGUF محلياً مع بحث ويب سريع وذاكرة حوار متماسكة للأجهزة محدودة الموارد",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

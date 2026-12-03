@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">مِداد</string>
+    <string name="app_subtitle">مساعد GGUF المحلي</string>
+    <string name="pick_model_cd">اختيار ملف نموذج GGUF</string>
+    <string name="open_settings_cd">فتح إعدادات النموذج والذاكرة</string>
+    <string name="send_message_cd">إرسال الرسالة</string>
+    <string name="stop_generation_cd">إيقاف التوليد</string>
+    <string name="new_topic_cd">بدء موضوع جديد</string>
+    <string name="toggle_web_search_cd">تبديل البحث على الإنترنت</string>
+    <string name="input_placeholder">اسأل أي شيء أو اطلب تفاصيل أكثر...</string>
+    <string name="status_unloaded">لم يُحدد نموذج</string>
+    <string name="status_fallback">وضع احتياطي آمن</string>
+    <string name="status_loading">جارٍ التحميل...</string>
+    <string name="status_ready">النموذج جاهز</string>
+    <string name="status_error">تعذّر التحميل</string>
+</resources>
